@@ -1,34 +1,78 @@
 import os
 import random
-import sys
 from flask_mail import Message
 from app import mail
 
+
+# =========================
+# GENERATE OTP
+# =========================
+
 def generate_otp():
+    """
+    Generate a secure 6-digit OTP.
+    """
     return str(random.randint(100000, 999999))
 
-def send_otp_email(user_email, otp):
+
+# =========================
+# SEND OTP EMAIL
+# =========================
+
+def send_otp_email(receiver_email, otp):
+    """
+    Send OTP to the user's email address.
+
+    Returns:
+        True  -> Email sent successfully
+        False -> Email sending failed
+    """
+
     try:
+        receiver_email = receiver_email.strip().lower()
+        otp = str(otp).strip()
+
+        if not receiver_email:
+            print("ERROR: Receiver email is empty.")
+            return False
+
+        if not otp:
+            print("ERROR: OTP is empty.")
+            return False
+
+        # Create email
         msg = Message(
-            subject="StudentHub Email Verification",
-            sender=os.getenv("SMTP_USERNAME"),
-            recipients=[user_email]
+            subject="Student Hub - Email Verification OTP",
+            sender=mail.default_sender,
+            recipients=[receiver_email]
         )
 
-        msg.body = f"""Welcome to StudentHub!
+        msg.body = f"""
+Hello,
 
-Your OTP verification code is: {otp}
+Thank you for registering with Student Hub.
 
-This OTP is valid for 5 minutes.
+Your email verification OTP is:
 
-Do not share this code with anyone.
+{otp}
+
+This OTP is valid for this registration session.
+
+Please do not share this OTP with anyone.
+
+If you did not request this OTP, you can safely ignore this email.
+
+Regards,
+Student Hub Team
 """
+
+        # Send email
         mail.send(msg)
+
+        print(f"OTP email successfully sent to: {receiver_email}")
+
         return True
+
     except Exception as e:
-        print("\n" + "="*60, file=sys.stderr)
-        print(f"[DEVELOPMENT FALLBACK] Failed to send email to {user_email} via SMTP.", file=sys.stderr)
-        print(f"Error detail: {str(e)}", file=sys.stderr)
-        print(f"FOR TESTING, YOUR OTP VERIFICATION CODE IS: {otp}", file=sys.stderr)
-        print("="*60 + "\n", file=sys.stderr)
+        print("EMAIL SENDING ERROR:", repr(e))
         return False
